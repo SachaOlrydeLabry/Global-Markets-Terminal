@@ -1,0 +1,31 @@
+[project]
+name = "global-markets-terminal"
+version = "1.0.0"
+description = "Institutional-style Global Markets Terminal built with Streamlit, DuckDB and free data sources."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "streamlit>=1.40",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "plotly>=5.24",
+    "yfinance>=0.2.54",
+    "duckdb>=1.1",
+    "scipy>=1.13",
+    "requests>=2.32",
+    "feedparser>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider -m \"not network\""
+markers = [
+    "network: tests that hit real external data providers (smoke tests)",
+]
+
+[tool.uv]
+package = false

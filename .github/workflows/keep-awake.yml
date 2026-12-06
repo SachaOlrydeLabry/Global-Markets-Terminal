@@ -1,0 +1,56 @@
+# Keeps the public Streamlit app awake.
+#
+# Streamlit Community Cloud puts an app to sleep after 12 hours without a visit; waking it up takes about a
+# minute and the data are downloaded again. This scheduled job opens the app in a headless browser every
+# 6 hours (a real visit: a plain HTTP request does not count), clicks the wake-up button if the app is
+# asleep, and waits until the Market Overview page has rendered.
+#
+# Note: GitHub pauses scheduled workflows after 60 days without any commit in the repository; re-enable it
+# from the Actions tab (or push any commit). It can also be started by hand: Actions -> Keep app awake -> Run.
+
+name: Keep app awake
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # every 6 hours (UTC), at minute 17
+  workflow_dispatch: {}      # manual run button
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install a headless browser
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Visit the app
+        env:
+          APP_URL: https://global-markets-terminal-sachaolrydelabry.streamlit.app/
+        shell: python
+        run: |
+          import os
+          from playwright.sync_api import sync_playwright
+
+          url = os.environ["APP_URL"]
+          with sync_playwright() as p:
+              page = p.chromium.launch().new_page()
+              page.goto(url, wait_until="domcontentloaded", timeout=120_000)
+              page.wait_for_timeout(5_000)
+
+              # Asleep: Streamlit shows a "Yes, get this app back up!" button.
+              wake = page.get_by_role("button", name="Yes, get this app back up!")
+              if wake.count():
+                  print("App was asleep: waking it up")
+                  wake.click()
+
+              # The app runs inside an iframe; wait for its page title to render.
+              app = page.frame_locator('iframe[title="streamlitApp"]')
+              title = app.locator("h1").first
+              title.wait_for(timeout=600_000)
+              print("App is awake:", title.inner_text())
